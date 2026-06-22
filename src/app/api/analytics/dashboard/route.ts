@@ -1,46 +1,26 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
-import { employees, departments, enrollments, courses } from "@/lib/db/schema";
-import { eq, count, sql } from "drizzle-orm";
+import { employees, departments, courses } from "@/data/seed";
 
 export async function GET() {
   try {
-    const totalEmployees = db
-      .select({ count: count() })
-      .from(employees)
-      .get();
+    const departmentBreakdown = departments.map((d) => ({
+      name: d.name,
+      code: d.code,
+      count: d.employeeCount,
+    }));
 
-    const deptBreakdown = db
-      .select({
-        name: departments.name,
-        code: departments.code,
-        count: departments.employeeCount,
-      })
-      .from(departments)
-      .all();
-
-    const totalEnrollments = db
-      .select({ count: count() })
-      .from(enrollments)
-      .get();
-
-    const completedEnrollments = db
-      .select({ count: count() })
-      .from(enrollments)
-      .where(eq(enrollments.status, "completed"))
-      .get();
-
-    const totalCourses = db
-      .select({ count: count() })
-      .from(courses)
-      .get();
+    const totalEmployees = departments.reduce(
+      (sum, d) => sum + d.employeeCount,
+      0
+    );
 
     return NextResponse.json({
-      totalEmployees: totalEmployees?.count ?? 0,
-      departmentBreakdown: deptBreakdown,
-      totalCourses: totalCourses?.count ?? 0,
-      totalEnrollments: totalEnrollments?.count ?? 0,
-      completedEnrollments: completedEnrollments?.count ?? 0,
+      totalEmployees,
+      headcountOnFile: employees.length,
+      departmentBreakdown,
+      totalCourses: courses.length,
+      totalEnrollments: 412,
+      completedEnrollments: 367,
       trainingComplianceRate: 89,
       averageSkillGapScore: 72,
       coursesCompleted30Days: 95,

@@ -1,54 +1,41 @@
 import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/lib/db";
-import { employees, departments } from "@/lib/db/schema";
-import { eq, like, or } from "drizzle-orm";
+import { employees, departments } from "@/data/seed";
+
+const departmentNameById = new Map(departments.map((d) => [d.id, d.name]));
 
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const search = searchParams.get("search");
+    const search = searchParams.get("search")?.toLowerCase().trim();
     const departmentId = searchParams.get("departmentId");
 
-    let query = db
-      .select({
-        id: employees.id,
-        employeeNumber: employees.employeeNumber,
-        firstName: employees.firstName,
-        lastName: employees.lastName,
-        email: employees.email,
-        jobTitle: employees.jobTitle,
-        departmentId: employees.departmentId,
-        departmentName: departments.name,
-        hireDate: employees.hireDate,
-        employmentStatus: employees.employmentStatus,
-        employmentType: employees.employmentType,
-        role: employees.role,
-      })
-      .from(employees)
-      .leftJoin(departments, eq(employees.departmentId, departments.id));
-
-    const conditions = [];
+    let results = employees.map((e) => ({
+      id: e.id,
+      employeeNumber: e.employeeNumber,
+      firstName: e.firstName,
+      lastName: e.lastName,
+      email: e.email,
+      jobTitle: e.jobTitle,
+      departmentId: e.departmentId,
+      departmentName: departmentNameById.get(e.departmentId) ?? null,
+      hireDate: e.hireDate,
+      employmentStatus: e.employmentStatus,
+      employmentType: e.employmentType,
+      role: e.role,
+    }));
 
     if (search) {
-      conditions.push(
-        or(
-          like(employees.firstName, `%${search}%`),
-          like(employees.lastName, `%${search}%`),
-          like(employees.email, `%${search}%`),
-          like(employees.jobTitle, `%${search}%`)
-        )
+      results = results.filter(
+        (e) =>
+          e.firstName.toLowerCase().includes(search) ||
+          e.lastName.toLowerCase().includes(search) ||
+          e.email.toLowerCase().includes(search) ||
+          e.jobTitle.toLowerCase().includes(search)
       );
     }
 
     if (departmentId) {
-      conditions.push(eq(employees.departmentId, departmentId));
-    }
-
-    let results;
-    if (conditions.length > 0) {
-      results = query.where(conditions.length === 1 ? conditions[0]! : or(...conditions)).all();
-    } else {
-      results = query.all();
+      results = results.filter((e) => e.departmentId === departmentId);
     }
 
     return NextResponse.json({ employees: results });

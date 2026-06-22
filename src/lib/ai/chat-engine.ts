@@ -4,9 +4,7 @@ import {
   shouldEscalate,
   buildContextPrompt,
 } from "./prompts";
-import { db } from "@/lib/db";
-import { policies } from "@/lib/db/schema";
-import { like, or } from "drizzle-orm";
+import { policies } from "@/data/seed";
 
 const anthropic = new Anthropic();
 
@@ -30,31 +28,18 @@ function searchPolicies(query: string) {
 
   if (keywords.length === 0) return [];
 
-  const conditions = keywords.map((kw) =>
-    or(
-      like(policies.content, `%${kw}%`),
-      like(policies.title, `%${kw}%`),
-      like(policies.summary, `%${kw}%`)
-    )
-  );
+  const matches = policies.filter((p) => {
+    const haystack =
+      `${p.content} ${p.title} ${p.summary}`.toLowerCase();
+    return keywords.some((kw) => haystack.includes(kw));
+  });
 
-  try {
-    const results = db
-      .select({
-        title: policies.title,
-        policyNumber: policies.policyNumber,
-        content: policies.content,
-        category: policies.category,
-      })
-      .from(policies)
-      .where(or(...conditions))
-      .limit(5)
-      .all();
-
-    return results;
-  } catch {
-    return [];
-  }
+  return matches.slice(0, 5).map((p) => ({
+    title: p.title,
+    policyNumber: p.policyNumber,
+    content: p.content,
+    category: p.category,
+  }));
 }
 
 export async function processChat(
