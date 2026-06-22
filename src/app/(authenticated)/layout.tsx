@@ -15,6 +15,7 @@ export default function AuthenticatedLayout({
 }) {
   const { user, loading } = useAuth();
   const router = useRouter();
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -32,8 +33,6 @@ export default function AuthenticatedLayout({
       </div>
     );
   }
-
-  const [mobileOpen, setMobileOpen] = useState(false);
 
   if (!user) return null;
 

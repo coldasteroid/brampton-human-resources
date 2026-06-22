@@ -1,25 +1,39 @@
 "use client";
 
-import { KPICard } from "@/components/dashboard/kpi-card";
+import { useState } from "react";
+import { useAuth } from "@/lib/auth/context";
+import {
+  Users,
+  GraduationCap,
+  ShieldCheck,
+  Target,
+  CalendarClock,
+  AlertTriangle,
+  BadgeCheck,
+  Sparkles,
+  RefreshCw,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageHeader } from "@/components/organisms/page-header";
+import { AttentionPanel, type AttentionItem } from "@/components/organisms/attention-panel";
+import { ActivityFeed } from "@/components/organisms/activity-feed";
+import { StatCard } from "@/components/molecules/stat-card";
+import { TrustBadge } from "@/components/molecules/trust-badge";
+import { type ActivityItem } from "@/components/molecules/activity-row";
 import {
   DepartmentChart,
   TrainingTrendChart,
   ComplianceRingChart,
   TopSkillGapsCard,
 } from "@/components/dashboard/charts";
-import {
-  Users,
-  GraduationCap,
-  ShieldCheck,
-  TrendingUp,
-  MessageSquare,
-  Clock,
-  BookOpen,
-  Target,
-} from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 const departmentData = [
   { name: "Transit", employees: 40, compliance: 92 },
@@ -60,168 +74,205 @@ const topSkillGaps = [
   { skill: "Public Speaking", gap: 1.5, affected: 35 },
 ];
 
-const recentActivity = [
+const kpis = [
+  {
+    label: "Total Employees",
+    value: "210",
+    icon: Users,
+    tone: "primary" as const,
+    trend: { value: 3.2, label: "vs last quarter" },
+    series: [196, 198, 197, 201, 204, 203, 207, 210],
+  },
+  {
+    label: "Training Compliance",
+    value: "89%",
+    icon: ShieldCheck,
+    tone: "success" as const,
+    trend: { value: 4.5, label: "vs last month" },
+    series: [80, 82, 81, 84, 85, 86, 88, 89],
+  },
+  {
+    label: "Active Learners",
+    value: "127",
+    icon: GraduationCap,
+    tone: "accent" as const,
+    trend: { value: 12.3, label: "vs last month" },
+    series: [98, 104, 101, 110, 115, 118, 122, 127],
+  },
+  {
+    label: "Avg Skill Readiness",
+    value: "72%",
+    icon: Target,
+    tone: "warning" as const,
+    trend: { value: 2.1, label: "vs last quarter" },
+    series: [67, 68, 69, 68, 70, 71, 71, 72],
+  },
+];
+
+const attentionItems: AttentionItem[] = [
+  {
+    id: "leave",
+    icon: CalendarClock,
+    count: 12,
+    title: "Pending leave requests",
+    description: "Awaiting manager approval",
+    tone: "primary",
+    ctaLabel: "Review queue",
+    href: "/employees",
+  },
+  {
+    id: "overdue",
+    icon: AlertTriangle,
+    count: 8,
+    title: "Overdue compliance training",
+    description: "Across 3 departments",
+    tone: "warning",
+    ctaLabel: "View overdue",
+    href: "/learning/compliance",
+  },
+  {
+    id: "gaps",
+    icon: Target,
+    count: 5,
+    title: "Critical skill gaps",
+    description: "Flagged by analysis",
+    tone: "accent",
+    ctaLabel: "View gaps",
+    href: "/learning/skill-gaps",
+  },
+  {
+    id: "certs",
+    icon: BadgeCheck,
+    count: 3,
+    title: "Certifications expiring",
+    description: "Within the next 30 days",
+    tone: "info",
+    ctaLabel: "View details",
+    href: "/employees",
+  },
+];
+
+const recentActivity: ActivityItem[] = [
+  { id: 1, user: "Anita Patel", initials: "AP", action: "completed", item: "AODA Accessibility Training", time: "2 hours ago", tag: "course" },
+  { id: 2, user: "David Kim", initials: "DK", action: "enrolled in", item: "Leadership Essentials", time: "3 hours ago", tag: "course" },
+  { id: 3, user: "Fatima Hassan", initials: "FH", action: "submitted", item: "Vacation Leave Request", time: "5 hours ago", tag: "leave" },
+  { id: 4, user: "Carlos Rodriguez", initials: "CR", action: "achieved", item: "Project Management Certification", time: "1 day ago", tag: "cert" },
+  { id: 5, user: "Wei Zhang", initials: "WZ", action: "completed assessment", item: "Technical Writing", time: "1 day ago", tag: "skill" },
+];
+
+const aiInsights = [
   {
     id: 1,
-    user: "Anita Patel",
-    initials: "AP",
-    action: "completed",
-    item: "AODA Accessibility Training",
-    time: "2 hours ago",
-    type: "course",
+    title: "Transit dept. at risk of compliance dip",
+    detail: "8 staff have overdue WHMIS renewals trending toward Q3 deadline.",
+    tone: "warning" as const,
   },
   {
     id: 2,
-    user: "David Kim",
-    initials: "DK",
-    action: "enrolled in",
-    item: "Leadership Essentials",
-    time: "3 hours ago",
-    type: "course",
+    title: "Reskilling opportunity detected",
+    detail: "42 employees match prerequisites for the Project Management path.",
+    tone: "primary" as const,
   },
   {
     id: 3,
-    user: "Fatima Hassan",
-    initials: "FH",
-    action: "submitted",
-    item: "Vacation Leave Request",
-    time: "5 hours ago",
-    type: "leave",
-  },
-  {
-    id: 4,
-    user: "Carlos Rodriguez",
-    initials: "CR",
-    action: "achieved",
-    item: "Project Management Certification",
-    time: "1 day ago",
-    type: "cert",
-  },
-  {
-    id: 5,
-    user: "Wei Zhang",
-    initials: "WZ",
-    action: "completed skill assessment",
-    item: "Technical Writing",
-    time: "1 day ago",
-    type: "skill",
+    title: "Digital literacy gap widening",
+    detail: "Recommend targeted enrolment for Public Works and Planning teams.",
+    tone: "accent" as const,
   },
 ];
 
 export default function DashboardPage() {
+  const { user } = useAuth();
+  const [period, setPeriod] = useState("quarter");
+  const firstName = user?.name?.split(" ")[0] ?? "there";
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-        <p className="text-sm text-muted-foreground">
-          HR Analytics & Workforce Intelligence Overview
-        </p>
+      <PageHeader
+        eyebrow="Dashboard"
+        title={`Welcome back, ${firstName}`}
+        description="Here's what's happening across your workforce today."
+        actions={
+          <>
+            <TrustBadge className="hidden xl:inline-flex" />
+            <Select
+              value={period}
+              onValueChange={(val) => setPeriod(val ?? "quarter")}
+            >
+              <SelectTrigger className="h-9">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="month">This month</SelectItem>
+                <SelectItem value="quarter">This quarter</SelectItem>
+                <SelectItem value="year">This fiscal year</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button variant="outline" size="lg" className="gap-1.5">
+              <RefreshCw className="size-4" />
+              Refresh
+            </Button>
+          </>
+        }
+      />
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {kpis.map((kpi) => (
+          <StatCard
+            key={kpi.label}
+            label={kpi.label}
+            value={kpi.value}
+            icon={kpi.icon}
+            tone={kpi.tone}
+            trend={kpi.trend}
+            series={kpi.series}
+          />
+        ))}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <KPICard
-          title="Total Employees"
-          value="210"
-          icon={Users}
-          variant="primary"
-          trend={{ value: 3.2, label: "vs last quarter" }}
-        />
-        <KPICard
-          title="Training Compliance"
-          value="89%"
-          icon={ShieldCheck}
-          variant="success"
-          trend={{ value: 4.5, label: "vs last month" }}
-        />
-        <KPICard
-          title="Active Learners"
-          value="127"
-          icon={GraduationCap}
-          variant="accent"
-          trend={{ value: 12.3, label: "vs last month" }}
-          description="Currently enrolled in courses"
-        />
-        <KPICard
-          title="Avg Skill Readiness"
-          value="72%"
-          icon={Target}
-          variant="warning"
-          trend={{ value: 2.1, label: "vs last quarter" }}
-        />
-      </div>
+      <AttentionPanel items={attentionItems} />
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <KPICard
-          title="Courses Completed"
-          value="95"
-          icon={BookOpen}
-          variant="primary"
-          description="Last 30 days"
-        />
-        <KPICard
-          title="Chatbot Interactions"
-          value="342"
-          icon={MessageSquare}
-          variant="accent"
-          description="Last 30 days"
-        />
-        <KPICard
-          title="Pending Leave Requests"
-          value="12"
-          icon={Clock}
-          variant="warning"
-        />
-        <KPICard
-          title="Skill Assessments"
-          value="48"
-          icon={TrendingUp}
-          variant="success"
-          description="Completed this month"
-        />
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <DepartmentChart data={departmentData} />
-        <TrainingTrendChart data={trainingTrend} />
+      <div className="grid gap-4 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <TrainingTrendChart data={trainingTrend} />
+        </div>
+        <ComplianceRingChart data={complianceData} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <ComplianceRingChart data={complianceData} />
-        <TopSkillGapsCard data={topSkillGaps} />
+        <DepartmentChart data={departmentData} />
 
         <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Recent Activity</CardTitle>
+          <CardHeader className="border-b">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Sparkles className="size-4 text-accent" />
+              AI insights
+            </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
-            {recentActivity.map((activity) => (
-              <div key={activity.id} className="flex items-start gap-3">
-                <Avatar className="h-8 w-8">
-                  <AvatarFallback className="bg-primary/10 text-primary text-xs">
-                    {activity.initials}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="flex-1 space-y-0.5">
-                  <p className="text-sm">
-                    <span className="font-medium">{activity.user}</span>{" "}
-                    <span className="text-muted-foreground">
-                      {activity.action}
-                    </span>{" "}
-                    <span className="font-medium">{activity.item}</span>
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-muted-foreground">
-                      {activity.time}
-                    </span>
-                    <Badge variant="outline" className="text-[10px] px-1.5 py-0">
-                      {activity.type}
-                    </Badge>
-                  </div>
-                </div>
+          <CardContent className="space-y-3 pt-4">
+            {aiInsights.map((insight) => (
+              <div
+                key={insight.id}
+                className="rounded-lg border bg-muted/30 p-3"
+              >
+                <p className="text-sm font-medium text-foreground">
+                  {insight.title}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {insight.detail}
+                </p>
               </div>
             ))}
           </CardContent>
         </Card>
+
+        <ActivityFeed items={recentActivity} viewAllHref="/employees" />
+      </div>
+
+      <TopSkillGapsCard data={topSkillGaps} />
+
+      <div className="flex justify-center pt-2 xl:hidden">
+        <TrustBadge />
       </div>
     </div>
   );

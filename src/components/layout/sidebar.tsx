@@ -21,6 +21,7 @@ import {
   FileText,
   UserCog,
   Building2,
+  Palette,
 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -105,6 +106,12 @@ const navItems: NavItem[] = [
       { label: "Manage Policies", href: "/admin/policies", icon: FileText },
       { label: "Manage Users", href: "/admin/users", icon: UserCog },
     ],
+  },
+  {
+    label: "Design System",
+    href: "/styleguide",
+    icon: Palette,
+    roles: ["hr_admin", "admin"],
   },
 ];
 
