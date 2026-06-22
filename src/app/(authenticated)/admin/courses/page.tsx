@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import { useAuth } from "@/lib/auth/context";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -122,9 +123,15 @@ export default function AdminCoursesPage() {
   });
 
   const toggleCourseStatus = (id: string) => {
+    const target = courses.find((c) => c.id === id);
     setCourses((prev) =>
       prev.map((c) => (c.id === id ? { ...c, active: !c.active } : c))
     );
+    if (target) {
+      toast.info(
+        `"${target.title}" is now ${!target.active ? "active" : "inactive"}`
+      );
+    }
   };
 
   const handleAddCourse = () => {
@@ -144,6 +151,9 @@ export default function AdminCoursesPage() {
     setNewFormat("");
     setNewDuration("");
     setDialogOpen(false);
+    toast.success(`"${newCourse.title}" added to the catalog`, {
+      description: `${newCourse.category} · ${newCourse.format} · ${newCourse.duration}`,
+    });
   };
 
   return (

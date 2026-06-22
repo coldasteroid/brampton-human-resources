@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import { KPICard } from "@/components/dashboard/kpi-card";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -347,7 +348,16 @@ export default function ComplianceTrackingPage() {
                     </TableCell>
                     <TableCell>{getStatusBadge(req.status)}</TableCell>
                     <TableCell className="text-right">
-                      <Button variant="outline" size="sm" className="gap-1">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="gap-1"
+                        onClick={() =>
+                          toast.info(req.name, {
+                            description: `${req.completed} of ${req.totalRequired} complete (${req.completionRate}%). ${req.frequency}, due ${formatDate(req.dueDate)}. ${req.totalRequired - req.completed} employees outstanding.`,
+                          })
+                        }
+                      >
                         Details <ArrowRight className="h-3 w-3" />
                       </Button>
                     </TableCell>

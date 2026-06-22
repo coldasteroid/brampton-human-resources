@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -365,7 +366,16 @@ export default function CourseCatalogPage() {
                     <Users className="inline h-3 w-3 mr-1" />
                     {course.enrollments} enrolled
                   </span>
-                  <Button size="sm">Enroll</Button>
+                  <Button
+                    size="sm"
+                    onClick={() =>
+                      toast.success(`Enrolled in "${course.title}"`, {
+                        description: `${course.format} · ${course.duration} · ${course.provider}. Added to your learning dashboard.`,
+                      })
+                    }
+                  >
+                    Enroll
+                  </Button>
                 </div>
               </CardContent>
             </Card>

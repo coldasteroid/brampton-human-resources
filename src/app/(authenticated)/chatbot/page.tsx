@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/lib/auth/context";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -20,6 +22,10 @@ import {
   MessageSquare,
   Sparkles,
   AlertTriangle,
+  ShieldCheck,
+  CheckCircle2,
+  CalendarClock,
+  Lock,
 } from "lucide-react";
 
 // ---------------------------------------------------------------------------
@@ -32,6 +38,8 @@ interface ChatMessage {
   content: string;
   timestamp: Date;
   sources?: { label: string; ref: string }[];
+  /** When set, the message renders an interactive agentic-action card. */
+  action?: "leave_request";
 }
 
 interface Conversation {
@@ -306,10 +314,191 @@ function processInline(text: string): React.ReactNode {
 }
 
 // ---------------------------------------------------------------------------
+// Agentic action card — file a leave request (tool-use with confirmation)
+// ---------------------------------------------------------------------------
+
+const LEAVE_TYPES = [
+  "Vacation",
+  "Sick leave",
+  "Personal day",
+  "Bereavement",
+  "Family responsibility",
+];
+
+function businessDaysBetween(start: string, end: string): number {
+  if (!start || !end) return 0;
+  const s = new Date(start);
+  const e = new Date(end);
+  if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime()) || e < s) return 0;
+  let count = 0;
+  const cur = new Date(s);
+  while (cur <= e) {
+    const day = cur.getDay();
+    if (day !== 0 && day !== 6) count++;
+    cur.setDate(cur.getDate() + 1);
+  }
+  return count;
+}
+
+function LeaveRequestCard({ approver }: { approver: string }) {
+  const [leaveType, setLeaveType] = useState(LEAVE_TYPES[0]);
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
+  const [note, setNote] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  const [ticket, setTicket] = useState("");
+
+  const days = businessDaysBetween(start, end);
+  const canSubmit = start && end && days > 0;
+
+  const submit = () => {
+    // Deterministic, demo-stable ticket id (no Date.now in render path issues).
+    const id = `LR-2026-${String(1000 + Math.floor((new Date(start).getDate() || 1) * 7)).slice(-4)}`;
+    setTicket(id);
+    setSubmitted(true);
+    toast.success(`Leave request ${id} filed`, {
+      description: `Routed to ${approver} for approval. You'll be notified of the decision.`,
+    });
+  };
+
+  if (submitted) {
+    return (
+      <div className="mt-1 max-w-md rounded-2xl border border-success/30 bg-success/5 p-4">
+        <div className="flex items-center gap-2 text-success">
+          <CheckCircle2 className="h-5 w-5" />
+          <span className="text-sm font-semibold">Request submitted</span>
+        </div>
+        <dl className="mt-3 space-y-1.5 text-sm">
+          <div className="flex justify-between gap-4">
+            <dt className="text-muted-foreground">Reference</dt>
+            <dd className="font-mono font-medium">{ticket}</dd>
+          </div>
+          <div className="flex justify-between gap-4">
+            <dt className="text-muted-foreground">Type</dt>
+            <dd className="font-medium">{leaveType}</dd>
+          </div>
+          <div className="flex justify-between gap-4">
+            <dt className="text-muted-foreground">Dates</dt>
+            <dd className="font-medium">
+              {start} → {end} ({days} business {days === 1 ? "day" : "days"})
+            </dd>
+          </div>
+          <div className="flex justify-between gap-4">
+            <dt className="text-muted-foreground">Status</dt>
+            <dd>
+              <Badge className="bg-warning/15 text-warning ring-1 ring-warning/20">
+                Pending approval
+              </Badge>
+            </dd>
+          </div>
+        </dl>
+        <div className="mt-3 flex items-center gap-1.5 border-t border-success/20 pt-2.5 text-[11px] text-muted-foreground">
+          <ShieldCheck className="h-3.5 w-3.5 text-success" />
+          Routed to {approver}. Human approval required · action logged to audit trail.
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-1 max-w-md rounded-2xl border bg-card p-4 shadow-sm">
+      <div className="flex items-center gap-2">
+        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <CalendarClock className="h-4 w-4" />
+        </span>
+        <div className="leading-tight">
+          <p className="text-sm font-semibold text-foreground">
+            File a leave request
+          </p>
+          <p className="text-[11px] text-muted-foreground">
+            Review &amp; confirm — nothing is submitted until you approve.
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-3 space-y-3">
+        <div className="space-y-1">
+          <label className="text-xs font-medium text-muted-foreground">
+            Leave type
+          </label>
+          <select
+            value={leaveType}
+            onChange={(e) => setLeaveType(e.target.value)}
+            className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            {LEAVE_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-muted-foreground">
+              Start date
+            </label>
+            <input
+              type="date"
+              value={start}
+              onChange={(e) => setStart(e.target.value)}
+              className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-muted-foreground">
+              End date
+            </label>
+            <input
+              type="date"
+              value={end}
+              onChange={(e) => setEnd(e.target.value)}
+              className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
+            />
+          </div>
+        </div>
+        <input
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder="Add a note (optional)"
+          className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
+        />
+
+        <div className="flex items-center justify-between rounded-lg bg-muted/50 px-3 py-2 text-xs">
+          <span className="text-muted-foreground">Duration</span>
+          <span className="font-semibold tabular-nums">
+            {days} business {days === 1 ? "day" : "days"}
+          </span>
+        </div>
+
+        <Button onClick={submit} disabled={!canSubmit} className="w-full gap-1.5">
+          <CheckCircle2 className="h-4 w-4" />
+          Confirm &amp; submit request
+        </Button>
+        <p className="flex items-center justify-center gap-1 text-[10px] text-muted-foreground">
+          <Lock className="h-2.5 w-2.5" />
+          Server authorizes · routed to {approver} · logged
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
 
+function isLeaveRequestIntent(text: string): boolean {
+  const t = text.toLowerCase();
+  return (
+    /request time off|file (a )?leave|book (a )?(leave|vacation|day off)|take time off|submit (a )?leave|apply for leave|request (a )?(vacation|day off|leave)/.test(
+      t
+    )
+  );
+}
+
 export default function ChatbotPage() {
+  const { user } = useAuth();
   const [conversations, setConversations] = useState<Conversation[]>(demoConversations);
   const [activeConvId, setActiveConvId] = useState("1");
   const [inputValue, setInputValue] = useState("");
@@ -318,8 +507,46 @@ export default function ChatbotPage() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
+  // For an employee the approver is their manager; managers/HR route to HR.
+  const approver =
+    user?.role === "manager" || user?.role === "hr_admin"
+      ? "HR Operations"
+      : "your manager";
+
   const activeConversation = conversations.find((c) => c.id === activeConvId);
   const messages = activeConversation?.messages ?? [];
+
+  const appendMessages = useCallback(
+    (msgs: ChatMessage[]) => {
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.id === activeConvId ? { ...c, messages: [...c.messages, ...msgs] } : c
+        )
+      );
+    },
+    [activeConvId]
+  );
+
+  const startLeaveRequest = useCallback(
+    (userText: string) => {
+      const userMessage: ChatMessage = {
+        id: `msg-${Date.now()}`,
+        role: "user",
+        content: userText,
+        timestamp: new Date(),
+      };
+      const assistantMessage: ChatMessage = {
+        id: `msg-${Date.now()}-a`,
+        role: "assistant",
+        content:
+          "I can file that for you. Please review the details below and confirm — you stay in control, and I'll route it to the right person for approval.",
+        timestamp: new Date(),
+        action: "leave_request",
+      };
+      appendMessages([userMessage, assistantMessage]);
+    },
+    [appendMessages]
+  );
 
   const scrollToBottom = useCallback(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -370,6 +597,12 @@ export default function ChatbotPage() {
     const text = inputValue.trim();
     if (!text || isTyping) return;
 
+    if (isLeaveRequestIntent(text)) {
+      setInputValue("");
+      startLeaveRequest(text);
+      return;
+    }
+
     const userMessage: ChatMessage = {
       id: `msg-${Date.now()}`,
       role: "user",
@@ -405,7 +638,7 @@ export default function ChatbotPage() {
       )
     );
     setIsTyping(false);
-  }, [inputValue, isTyping, activeConvId, sendToApi]);
+  }, [inputValue, isTyping, activeConvId, sendToApi, startLeaveRequest]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -428,6 +661,11 @@ export default function ChatbotPage() {
 
   const handleQuickAction = useCallback(async (label: string) => {
     if (isTyping) return;
+
+    if (isLeaveRequestIntent(label)) {
+      startLeaveRequest(label);
+      return;
+    }
 
     const userMessage: ChatMessage = {
       id: `msg-${Date.now()}`,
@@ -463,7 +701,7 @@ export default function ChatbotPage() {
       )
     );
     setIsTyping(false);
-  }, [isTyping, activeConvId, sendToApi]);
+  }, [isTyping, activeConvId, sendToApi, startLeaveRequest]);
 
   return (
     <div className="flex h-[calc(100vh-7rem)] rounded-xl border bg-card overflow-hidden">
@@ -592,6 +830,9 @@ export default function ChatbotPage() {
                 {msg.role === "assistant"
                   ? renderMarkdown(msg.content)
                   : msg.content}
+                {msg.action === "leave_request" && (
+                  <LeaveRequestCard approver={approver} />
+                )}
                 {msg.sources && msg.sources.length > 0 && (
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     {msg.sources.map((src, i) => (

@@ -22,7 +22,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { PageHeader } from "@/components/organisms/page-header";
+import { cn } from "@/lib/utils";
+import { toneBorder } from "@/components/design/tones";
 import { AttentionPanel, type AttentionItem } from "@/components/organisms/attention-panel";
 import { ActivityFeed } from "@/components/organisms/activity-feed";
 import { StatCard } from "@/components/molecules/stat-card";
@@ -186,20 +187,47 @@ export default function DashboardPage() {
   const [period, setPeriod] = useState("quarter");
   const firstName = user?.name?.split(" ")[0] ?? "there";
 
+  const now = new Date();
+  const hour = now.getHours();
+  const greeting =
+    hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const dateLabel = now.toLocaleDateString("en-CA", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+
   return (
     <div className="space-y-6">
-      <PageHeader
-        eyebrow="Dashboard"
-        title={`Welcome back, ${firstName}`}
-        description="Here's what's happening across your workforce today."
-        actions={
-          <>
-            <TrustBadge className="hidden xl:inline-flex" />
+      {/* Hero banner */}
+      <Card className="relative overflow-hidden border-0 ring-1 ring-foreground/10">
+        <div className="pointer-events-none absolute inset-0 bg-aurora" />
+        <div className="pointer-events-none absolute inset-0 bg-grid opacity-50" />
+        <CardContent className="relative z-10 flex flex-col gap-4 py-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-2 py-0.5 text-success">
+                <span className="size-1.5 rounded-full bg-success" />
+                All systems operational
+              </span>
+              <span>{dateLabel}</span>
+            </div>
+            <h1 className="font-heading text-3xl font-bold tracking-tight">
+              {greeting},{" "}
+              <span className="text-gradient-brand">{firstName}</span>
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Here&apos;s what&apos;s happening across your workforce today.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <TrustBadge className="hidden bg-card/70 backdrop-blur-sm xl:inline-flex" />
             <Select
               value={period}
               onValueChange={(val) => setPeriod(val ?? "quarter")}
             >
-              <SelectTrigger className="h-9">
+              <SelectTrigger className="h-9 bg-card/70 backdrop-blur-sm">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -208,13 +236,17 @@ export default function DashboardPage() {
                 <SelectItem value="year">This fiscal year</SelectItem>
               </SelectContent>
             </Select>
-            <Button variant="outline" size="lg" className="gap-1.5">
+            <Button
+              variant="outline"
+              size="lg"
+              className="gap-1.5 bg-card/70 backdrop-blur-sm"
+            >
               <RefreshCw className="size-4" />
               Refresh
             </Button>
-          </>
-        }
-      />
+          </div>
+        </CardContent>
+      </Card>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {kpis.map((kpi) => (
@@ -247,13 +279,19 @@ export default function DashboardPage() {
             <CardTitle className="flex items-center gap-2 text-base">
               <Sparkles className="size-4 text-accent" />
               AI insights
+              <span className="ml-auto rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-semibold text-accent">
+                AI-assisted
+              </span>
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 pt-4">
             {aiInsights.map((insight) => (
               <div
                 key={insight.id}
-                className="rounded-lg border bg-muted/30 p-3"
+                className={cn(
+                  "rounded-lg border border-l-4 bg-muted/30 p-3 transition-colors hover:bg-muted/50",
+                  toneBorder[insight.tone]
+                )}
               >
                 <p className="text-sm font-medium text-foreground">
                   {insight.title}

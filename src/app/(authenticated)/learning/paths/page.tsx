@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -116,6 +118,7 @@ const learningPaths = [
 ];
 
 export default function LearningPathsPage() {
+  const router = useRouter();
   return (
     <div className="space-y-6">
       <div>
@@ -195,7 +198,15 @@ export default function LearningPathsPage() {
                     <ProgressValue className="text-xs" />
                   </Progress>
 
-                  <Button className="w-full gap-1">
+                  <Button
+                    className="w-full gap-1"
+                    onClick={() => {
+                      toast.success(`Opening "${path.title}"`, {
+                        description: `${path.courses} courses · ${path.hours} hours · ${path.assigned} enrolled. Browse the included courses in the catalog.`,
+                      });
+                      router.push("/learning/catalog");
+                    }}
+                  >
                     View Path Details <ArrowRight className="h-3.5 w-3.5" />
                   </Button>
                 </div>

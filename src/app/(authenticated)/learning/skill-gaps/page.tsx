@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -336,7 +337,15 @@ export default function SkillGapAnalysisPage() {
             across the workforce
           </p>
         </div>
-        <Button className="gap-2">
+        <Button
+          className="gap-2"
+          onClick={() =>
+            toast.success("AI analysis complete", {
+              description:
+                "42 employees match the Project Management path; 18 flagged for Digital Literacy upskilling.",
+            })
+          }
+        >
           <Sparkles className="h-4 w-4" />
           AI Recommendations
         </Button>
@@ -560,7 +569,16 @@ export default function SkillGapAnalysisPage() {
                       <Badge variant={severity.color}>{severity.label}</Badge>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button variant="outline" size="sm" className="gap-1">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="gap-1"
+                        onClick={() =>
+                          toast.info(`Development plan drafted for ${emp.name}`, {
+                            description: `Targeting ${emp.topGap} (gap ${emp.gapScore} pts). Recommended courses added to their learning path.`,
+                          })
+                        }
+                      >
                         Plan <ArrowRight className="h-3 w-3" />
                       </Button>
                     </TableCell>

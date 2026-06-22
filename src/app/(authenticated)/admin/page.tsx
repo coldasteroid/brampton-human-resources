@@ -2,7 +2,8 @@
 
 import { useAuth } from "@/lib/auth/context";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import Link from "next/link";
 import { KPICard } from "@/components/dashboard/kpi-card";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -52,12 +53,29 @@ const quickActions = [
     icon: Database,
     count: "System",
     color: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+    action: "seed" as const,
   },
 ];
 
 export default function AdminPage() {
   const { user } = useAuth();
   const router = useRouter();
+  const [seeding, setSeeding] = useState(false);
+
+  const handleSeed = async () => {
+    setSeeding(true);
+    try {
+      const res = await fetch("/api/admin/seed", { method: "POST" });
+      if (!res.ok) throw new Error("Seed request failed");
+      toast.success(
+        "Database reseeded — 210 employees, 30 policies, course catalog refreshed."
+      );
+    } catch {
+      toast.error("Database seed failed. Please check the server logs and try again.");
+    } finally {
+      setSeeding(false);
+    }
+  };
 
   useEffect(() => {
     if (user && user.role !== "hr_admin" && user.role !== "admin") {
@@ -144,12 +162,24 @@ export default function AdminPage() {
                 <CardDescription>{action.description}</CardDescription>
               </CardHeader>
               <CardContent>
-                <Link href={action.href}>
-                  <Button variant="outline" className="w-full gap-2">
-                    {action.title}
-                    <ArrowRight className="h-4 w-4" />
+                {"action" in action && action.action === "seed" ? (
+                  <Button
+                    variant="outline"
+                    className="w-full gap-2"
+                    onClick={handleSeed}
+                    disabled={seeding}
+                  >
+                    {seeding ? "Reseeding…" : action.title}
+                    {!seeding && <ArrowRight className="h-4 w-4" />}
                   </Button>
-                </Link>
+                ) : (
+                  <Link href={action.href}>
+                    <Button variant="outline" className="w-full gap-2">
+                      {action.title}
+                      <ArrowRight className="h-4 w-4" />
+                    </Button>
+                  </Link>
+                )}
               </CardContent>
             </Card>
           );
